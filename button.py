@@ -1,55 +1,24 @@
-from Settings import *
+"""Small reusable image button."""
+import pygame
+
+
 class Button:
-    def __init__(self, x, y, width, height, image, onclickFunction=None, is_lvl=False, action=None):
-        self.buttonSurf = None
-        self.x = x
-        self.y = y
-        self.width = width
-        self.height = height
-        self.onclickFunction = onclickFunction
-        self.image = pygame.transform.scale(image, (width // 2, height // 1.2))
-        self.rect = self.image.get_rect()
-        self.rect.x = x
-        self.rect.y = y
-        self.width = width
-        self.height = height
-        self.action = action
+    def __init__(self, rect, image, mode):
+        self.rect = pygame.Rect(rect)
+        self.mode = mode
+        image = image.convert_alpha()
+        ratio = min(self.rect.width / image.get_width(), self.rect.height / image.get_height())
+        size = (max(1, int(image.get_width() * ratio)), max(1, int(image.get_height() * ratio)))
+        self.image = pygame.transform.smoothscale(image, size)
 
-        self.fillColors = {
-            'normal': '#ffffff',
-            'hover': '#666666',
-            'pressed': '#333333',
-        }
+    def draw(self, screen):
+        color = (225, 225, 225) if self.rect.collidepoint(pygame.mouse.get_pos()) else (255, 255, 255)
+        pygame.draw.rect(screen, color, self.rect)
+        screen.blit(self.image, self.image.get_rect(center=self.rect.center))
 
-        self.buttonSurface = pygame.Surface((self.width, self.height))
-        self.buttonRect = pygame.Rect(self.x, self.y, self.width, self.height)
-
-
-        self.alreadyPressed = False
-        if is_lvl:
-            objects_lvl.append(self)
-        else:
-            objects.append(self)
-
-    def process(self):
-        global START_game, button_time
-        mousePos = pygame.mouse.get_pos()  # (x, y)
-
-        self.buttonSurface.fill(self.fillColors['normal'])
-        if self.buttonRect.collidepoint(mousePos):
-            self.buttonSurface.fill(self.fillColors['hover'])
-
-            if pygame.mouse.get_pressed(num_buttons=3)[0]:
-                self.buttonSurface.fill(self.fillColors['pressed'])
-                START_game = pygame.time.get_ticks()
-
-                if not self.alreadyPressed and START_game - button_time > 650:
-                    self.onclickFunction()
-                    button_time = pygame.time.get_ticks()
-                    self.alreadyPressed = True
-
-            else:
-                self.alreadyPressed = False
-
-
-        screen.blit(self.buttonSurface, self.buttonRect)
+    def clicked(self, event):
+        return (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and self.rect.collidepoint(event.pos)
+        )
